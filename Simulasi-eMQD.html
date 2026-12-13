@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>e-MQD - Simulasi Penilaian Hafalan</title>
+    <style>
+        :root {
+            --primary: #1a5c3a;
+            --secondary: #2e8b57;
+            --danger: #d9534f;
+            --warning: #f0ad4e;
+            --bg: #f4f7f6;
+            --text: #333;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 0;
+            color: var(--text);
+            overflow-x: hidden; 
+        }
+        .header {
+            background-color: var(--primary);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .header h1 { margin: 0; font-size: 1.2rem; }
+        .header p { margin: 5px 0 0; font-size: 0.8rem; opacity: 0.8; }
+        
+        .container {
+            padding: 15px;
+            max-width: 600px;
+            margin: 0 auto;
+            /* Beri ruang bawah agar tidak tertutup keyboard */
+            padding-bottom: 100px; 
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        /* --- Gaya Layar Awal (Onboarding) --- */
+        #layarAwal { text-align: center; padding-top: 20px; }
+        #layarAwal h2 { color: var(--primary); margin-bottom: 5px; }
+        #layarAwal p { color: #666; font-size: 0.9rem; margin-bottom: 25px; }
+        .pilihan-hafalan { display: flex; flex-direction: column; gap: 15px; }
+        .btn-pilihan {
+            background: white; border: 2px solid var(--primary); color: var(--primary);
+            padding: 15px; border-radius: 10px; font-size: 1rem; font-weight: bold;
+            cursor: pointer; transition: all 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .btn-pilihan:active, .btn-pilihan:hover { background: var(--primary); color: white; }
+        .btn-pilihan span { display: block; font-size: 0.8rem; font-weight: normal; margin-top: 5px; opacity: 0.8; }
+
+        /* --- Gaya Layar Penilaian --- */
+        .peserta-info { display: flex; justify-content: space-between; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 10px;}
+        .peserta-info div { font-size: 0.9rem; }
+        .peserta-info strong { color: var(--primary); }
+        
+        .selector-surat {
+            width: 100%; padding: 12px; border-radius: 8px; border: 2px solid var(--primary);
+            font-size: 1rem; font-weight: bold; color: var(--primary); background-color: #e8f5e9;
+            margin-bottom: 15px; box-sizing: border-box; outline: none;
+        }
+        
+        .aspek-penilaian {
+            display: flex; justify-content: space-between; gap: 10px; margin-bottom: 15px;
+        }
+        
+        /* Desain Tombol Penilaian Utama */
+        .btn-nilai-container {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            text-align: center;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .btn-nilai-container span.label { 
+            display: block; font-size: 0.8rem; color: #666; padding: 8px; background: #f9f9f9; border-bottom: 1px solid #eee;
+        }
+        .btn-nilai-container strong.nilai-now { 
+            font-size: 1.5rem; color: var(--primary); padding: 10px 0; 
+        }
+        .btn-kurangi {
+            background: #fce4e4;
+            color: var(--danger);
+            border: none;
+            border-top: 1px solid #f5c6cb;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+        .btn-kurangi:active { background: var(--danger); color: white; }
+        
+        /* Kolom Catatan Musyrif */
+        .kolom-catatan-container {
+            margin-top: 20px;
+            border-top: 2px dashed #ddd;
+            padding-top: 15px;
+        }
+        .kolom-catatan-container label {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: var(--primary);
+            display: block;
+            margin-bottom: 8px;
+        }
+        .textarea-catatan {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            resize: vertical;
+            min-height: 80px;
+            box-sizing: border-box;
+            background-color: #fff;
+        }
+        .textarea-catatan:focus { outline: 2px solid var(--primary); border-color: transparent; }
+        
+        .nav-buttons { display: flex; gap: 10px; margin-top: 20px; }
+        .btn-primary {
+            flex: 1; background: var(--secondary); color: white; border: none;
+            padding: 15px; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer;
+        }
+        .btn-primary:active { background: var(--primary); }
+        .btn-skip { background: #999; color: white; border: none; padding: 15px; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; }
+        .btn-skip:active { background: #777; }
+        
+        /* --- Gaya Pop-up Pilihan Kesalahan --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: flex-end; /* Muncul dari bawah (seperti keyboard) */
+            z-index: 2000;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 600px;
+            border-radius: 20px 20px 0 0;
+            padding: 20px;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.2);
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .modal-header h3 { margin: 0; color: var(--primary); font-size: 1.1rem; }
+        .btn-close {
+            background: #f0f0f0; border: none; border-radius: 50%;
+            width: 30px; height: 30px; font-size: 1rem; cursor: pointer; color: #666;
+        }
+        
+        .pilihan-kesalahan-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .chip-kesalahan {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .chip-kesalahan:hover, .chip-kesalahan:active {
+            background: var(--danger);
+            color: white;
+            border-color: var(--danger);
+        }
+
+        .ringkasan {
+            background: var(--primary); color: white; border-radius: 10px; padding: 15px; margin-top: 20px; display: none;
+        }
+        .ringkasan h3 { margin: 0 0 10px 0; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.3); padding-bottom: 10px;}
+        .ringkasan-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 1rem; }
+        .nilai-akhir { font-size: 2.5rem; font-weight: bold; color: #ffd700; text-align: center; margin: 10px 0;}
+        
+        .notif {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: var(--danger); color: white; padding: 10px 20px; border-radius: 20px;
+            font-size: 0.9rem; opacity: 0; transition: opacity 0.3s; z-index: 3000; pointer-events: none;
+        }
+        .notif.show { opacity: 1; }
+
+        .d-none { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>e-MQD Penilaian</h1>
+        <p>Mukhayyam Qur'an Daerah - Kota Malang</p>
+    </div>
+
+    <div class="container">
+        
+        <!-- LAYAR AWAL -->
+        <div class="card" id="layarAwal">
+            <div style="margin-bottom: 20px; padding: 10px; background: #e8f5e9; border-radius: 8px;">
+                <strong>Peserta:</strong> Ahmad Fauzi <br>
+                <small>DPC Sukun | Jenjang SMA</small>
+            </div>
+
+            <h2>Klasifikasi Awal</h2>
+            <p>Sebagai data pemetaan, berapa estimasi persentase hafalan Juz 30 peserta ini?</p>
+
+            <div class="pilihan-hafalan">
+                <button class="btn-pilihan" onclick="mulaiUjian('A. 100% - 80%')">
+                    A. 100% - 80% <span>(Hafal hampir seluruh Juz 30)</span>
+                </button>
+                <button class="btn-pilihan" onclick="mulaiUjian('B. 80% - 50%')">
+                    B. 80% - 50% <span>(Hafal separuh lebih)</span>
+                </button>
+                <button class="btn-pilihan" onclick="mulaiUjian('C. > 50%')">
+                    C. > 50% <span>(Hafal sebagian kecil / surat pendek saja)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- LAYAR PENILAIAN -->
+        <div id="layarPenilaian" class="d-none">
+            <div class="card">
+                <div class="peserta-info">
+                    <div><strong>Nama:</strong> Ahmad Fauzi</div>
+                    <div><strong>Klasifikasi:</strong> <span id="labelTarget">-</span></div>
+                </div>
+                
+                <select class="selector-surat" id="dropdownSurat" onchange="gantiSurat()"></select>
+                
+                <div class="aspek-penilaian">
+                    <div class="btn-nilai-container">
+                        <span class="label">Kelancaran (40)</span>
+                        <strong class="nilai-now" id="valKelancaran">40</strong>
+                        <button class="btn-kurangi" onclick="bukaModalKesalahan('kelancaran')">-5 (Salah)</button>
+                    </div>
+                    <div class="btn-nilai-container">
+                        <span class="label">Tajwid (40)</span>
+                        <strong class="nilai-now" id="valTajwid">40</strong>
+                        <button class="btn-kurangi" onclick="bukaModalKesalahan('tajwid')">-5 (Salah)</button>
+                    </div>
+                    <div class="btn-nilai-container">
+                        <span class="label">Fashohah (20)</span>
+                        <strong class="nilai-now" id="valFashohah">20</strong>
+                        <button class="btn-kurangi" onclick="bukaModalKesalahan('fashohah')">-5 (Salah)</button>
+                    </div>
+                </div>
+
+                <!-- KOLOM CATATAN -->
+                <div class="kolom-catatan-container">
+                    <label for="catatanMusyrif">📝 Catatan Evaluasi (Musyrif):</label>
+                    <textarea id="catatanMusyrif" class="textarea-catatan" placeholder="Ketik catatan di sini, atau klik tombol -5 di atas untuk memilih kesalahan otomatis..."></textarea>
+                </div>
+
+                <div class="nav-buttons">
+                    <button class="btn-skip" onclick="lewatiSurat()">Tidak Hafal</button>
+                    <button class="btn-primary" onclick="simpanSurat()">Simpan Nilai</button>
+                </div>
+                <div class="nav-buttons">
+                    <button class="btn-primary" style="background: #d9534f;" onclick="selesaiUjian()">Akhiri Penilaian & Lihat Hasil</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- LAYAR RINGKASAN -->
+        <div class="card ringkasan" id="panelRingkasan">
+            <h3>Hasil Penilaian</h3>
+            <div class="ringkasan-row">
+                <span>Surat Diuji:</span>
+                <strong id="jumlahDiuji">0 Surat</strong>
+            </div>
+            <div class="ringkasan-row">
+                <span>Surat Dilewati:</span>
+                <strong id="jumlahDilewati">0 Surat</strong>
+            </div>
+            <div class="ringkasan-row">
+                <span>Total Kesalahan:</span>
+                <strong id="totalKesalahanAkhir">0 Kali</strong>
+            </div>
+            <div class="ringkasan-row">
+                <span>Nilai Rata-rata:</span>
+                <strong id="nilaiAkhir">0</strong>
+            </div>
+            <div class="nilai-akhir" id="predikatAkhir">-</div>
+            
+            <!-- Rekap Catatan -->
+            <div style="background: rgba(255,255,255,0.1); padding: 10px; border-radius: 8px; margin-top: 15px; font-size: 0.9rem;">
+                <strong>Rekap Catatan:</strong>
+                <ul id="rekapCatatan" style="margin: 5px 0 0 0; padding-left: 20px;"></ul>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="btn-primary" onclick="resetSimulasi()">Uji Peserta Baru (Reset)</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- POP-UP PILIHAN KESALAHAN -->
+    <div class="modal-overlay" id="modalKesalahan">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Pilih Kesalahan</h3>
+                <button class="btn-close" onclick="tutupModal()">✕</button>
+            </div>
+            <div class="pilihan-kesalahan-list" id="listKesalahan">
+                <!-- Diisi oleh JS -->
+            </div>
+            <button class="btn-primary" style="background: #ccc; color: #333;" onclick="tutupModal()">Batal / Tutup</button>
+        </div>
+    </div>
+
+    <div class="notif" id="notif">Nilai berkurang!</div>
+
+    <script>
+        const daftarSurat = [
+            "An-Naba'", "An-Nazi'at", "'Abasa", "At-Takwir", "Al-Infithar", "Al-Muthaffifin", 
+            "Al-Insyiqaq", "Al-Buruj", "At-Tariq", "Al-A'la", "Al-Ghasyiyah", "Al-Fajr", 
+            "Al-Balad", "Asy-Syams", "Al-Lail", "Adh-Dhuha", "Al-Insyirah", "At-Tin", 
+            "Al-'Alaq", "Al-Qadr", "Al-Bayyinah", "Az-Zalzalah", "Al-'Adiyat", "Al-Qari'ah", 
+            "At-Takatsur", "Al-'Ashr", "Al-Humazah", "Al-Fil", "Quraisy", "Al-Ma'un", 
+            "Al-Kautsar", "Al-Kafirun", "An-Nashr", "Al-Lahab", "Al-Ikhlas", "Al-Falaq", "An-Nas"
+        ];
+
+        // Database Kesalahan berdasarkan Aspek
+        const opsiKesalahan = {
+            kelancaran: ["Terhenti / Ragu", "Lupa Ayat", "Mengulang Ayat", "Terlewat Ayat", "Tidak lancar"],
+            tajwid: ["Salah Mad", "Salah Gunnah", "Salah Idgham", "Salah Qalqalah", "Tidak Tartil"],
+            fashohah: ["Salah Makhraj", "Salah Sifat Huruf", "Kurang Jelas", "Tebal/Tipis"]
+        };
+
+        // --- STATE APLIKASI ---
+        let indexSuratAktif = 0;
+        let nilaiSekarang = { kelancaran: 40, tajwid: 40, fashohah: 20 };
+        let totalKesalahan = 0;
+        let hasilPenilaian = {}; 
+        let jumlahSuratDilewati = 0;
+        let aspekAktifModal = ""; // Menyimpan aspek yang sedang diklik
+
+        function mulaiUjian(klasifikasi) {
+            document.getElementById('labelTarget').innerText = klasifikasi;
+            indexSuratAktif = 0;
+            nilaiSekarang = { kelancaran: 40, tajwid: 40, fashohah: 20 };
+            totalKesalahan = 0;
+            hasilPenilaian = {};
+            jumlahSuratDilewati = 0;
+
+            const dropdown = document.getElementById('dropdownSurat');
+            dropdown.innerHTML = '';
+            daftarSurat.forEach((surat, index) => {
+                let opt = document.createElement('option');
+                opt.value = index;
+                opt.innerText = `${index + 1}. ${surat}`;
+                dropdown.appendChild(opt);
+            });
+
+            document.getElementById('layarAwal').classList.add('d-none');
+            document.getElementById('layarPenilaian').classList.remove('d-none');
+            document.getElementById('panelRingkasan').style.display = 'none';
+            gantiSurat(); // Panggil untuk reset form
+        }
+
+        function gantiSurat() {
+            const dropdown = document.getElementById('dropdownSurat');
+            indexSuratAktif = parseInt(dropdown.value);
+            // Reset nilai & catatan untuk surat baru
+            nilaiSekarang = { kelancaran: 40, tajwid: 40, fashohah: 20 };
+            document.getElementById('catatanMusyrif').value = ""; 
+            renderTampilan();
+        }
+
+        function renderTampilan() {
+            document.getElementById('valKelancaran').innerText = nilaiSekarang.kelancaran;
+            document.getElementById('valTajwid').innerText = nilaiSekarang.tajwid;
+            document.getElementById('valFashohah').innerText = nilaiSekarang.fashohah;
+        }
+
+        // --- FUNGSI MODAL KESALAHAN ---
+        function bukaModalKesalahan(aspek) {
+            // Jika nilai sudah 0, jangan buka modal
+            if (nilaiSekarang[aspek] <= 0) {
+                tampilkanNotif(`Nilai ${aspek} sudah minimal (0)`);
+                return;
+            }
+
+            aspekAktifModal = aspek;
+            
+            // Set Judul Modal
+            let judulAspek = aspek.charAt(0).toUpperCase() + aspek.slice(1);
+            document.getElementById('modalTitle').innerText = `Kesalahan ${judulAspek} (-5)`;
+
+            // Isi Tombol Pilihan
+            const container = document.getElementById('listKesalahan');
+            container.innerHTML = '';
+            opsiKesalahan[aspek].forEach(kesalahan => {
+                const chip = document.createElement('div');
+                chip.className = 'chip-kesalahan';
+                chip.innerText = kesalahan;
+                chip.onclick = () => pilihKesalahan(kesalahan, aspek);
+                container.appendChild(chip);
+            });
+
+            // Tampilkan Modal
+            document.getElementById('modalKesalahan').classList.add('show');
+        }
+
+        function tutupModal() {
+            document.getElementById('modalKesalahan').classList.remove('show');
+        }
+
+        function pilihKesalahan(namaKesalahan, aspek) {
+            // 1. Kurangi Nilai
+            let potongan = 5;
+            if (nilaiSekarang[aspek] < 5) potongan = nilaiSekarang[aspek];
+            
+            nilaiSekarang[aspek] -= potongan;
+            totalKesalahan++;
+            renderTampilan();
+
+            // 2. Tambahkan ke Kolom Catatan
+            const catatanBox = document.getElementById('catatanMusyrif');
+            // Format: [Aspek] Kesalahan, 
+            if (catatanBox.value.length > 0 && !catatanBox.value.endsWith(' ')) {
+                catatanBox.value += ", ";
+            }
+            catatanBox.value += `${namaKesalahan}`;
+            
+            // Scroll otomatis ke bawah kolom catatan
+            catatanBox.scrollTop = catatanBox.scrollHeight;
+
+            // 3. Tutup Modal & Notif
+            tutupModal();
+            tampilkanNotif(`-${potongan} Poin (${aspek}) dicatat.`);
+        }
+
+        // --- FUNGSI NAVIGASI ---
+        function simpanSurat() {
+            let nilaiTotal = nilaiSekarang.kelancaran + nilaiSekarang.tajwid + nilaiSekarang.fashohah;
+            let catatan = document.getElementById('catatanMusyrif').value;
+
+            hasilPenilaian[indexSuratAktif] = {
+                nilai: nilaiTotal,
+                catatan: catatan.trim()
+            };
+            
+            tampilkanNotif(`Nilai ${daftarSurat[indexSuratAktif]} disimpan!`);
+            
+            let dropdown = document.getElementById('dropdownSurat');
+            if (indexSuratAktif < daftarSurat.length - 1) {
+                dropdown.value = indexSuratAktif + 1;
+                gantiSurat();
+            } else {
+                gantiSurat(); 
+            }
+        }
+
+        function lewatiSurat() {
+            if(hasilPenilaian[indexSuratAktif]) {
+                delete hasilPenilaian[indexSuratAktif];
+            }
+            jumlahSuratDilewati++;
+            
+            tampilkanNotif(`${daftarSurat[indexSuratAktif]} dilewati.`);
+            
+            let dropdown = document.getElementById('dropdownSurat');
+            if (indexSuratAktif < daftarSurat.length - 1) {
+                dropdown.value = indexSuratAktif + 1;
+                gantiSurat();
+            }
+        }
+
+        function selesaiUjian() {
+            // Simpan surat terakhir jika belum disimpan
+            let nilaiTotal = nilaiSekarang.kelancaran + nilaiSekarang.tajwid + nilaiSekarang.fashohah;
+            let catatan = document.getElementById('catatanMusyrif').value;
+            
+            if (nilaiTotal < 100 || catatan.trim() !== "") {
+                 hasilPenilaian[indexSuratAktif] = {
+                     nilai: nilaiTotal,
+                     catatan: catatan.trim()
+                 };
+            }
+
+            document.getElementById('layarPenilaian').classList.add('d-none');
+            document.getElementById('panelRingkasan').style.display = 'block';
+            
+            // Hitung Rata-rata
+            let jumlahDiuji = Object.keys(hasilPenilaian).length;
+            let totalNilai = 0;
+            let rekapCatatanHTML = "";
+            
+            for (let key in hasilPenilaian) {
+                let item = hasilPenilaian[key];
+                totalNilai += item.nilai;
+                
+                // Kumpulkan catatan
+                if (item.catatan) {
+                    rekapCatatanHTML += `<li><strong>${daftarSurat[key]}</strong>: ${item.catatan}</li>`;
+                }
+            }
+            
+            let rataRata = jumlahDiuji > 0 ? Math.round(totalNilai / jumlahDiuji) : 0;
+            
+            document.getElementById('jumlahDiuji').innerText = jumlahDiuji + " Surat";
+            document.getElementById('jumlahDilewati').innerText = jumlahSuratDilewati + " Surat";
+            document.getElementById('totalKesalahanAkhir').innerText = totalKesalahan + " Kali";
+            document.getElementById('nilaiAkhir').innerText = rataRata;
+            
+            // Tampilkan Rekap Catatan
+            if (rekapCatatanHTML === "") {
+                rekapCatatanHTML = "<li><i>Tidak ada catatan khusus.</i></li>";
+            }
+            document.getElementById('rekapCatatan').innerHTML = rekapCatatanHTML;
+
+            // Predikat
+            let predikat = "Belum Dinilai";
+            if (jumlahDiuji > 0) {
+                if (rataRata >= 90) predikat = "Mumtaz (Istimewa)";
+                else if (rataRata >= 80) predikat = "Jayyid Jiddan (Sangat Baik)";
+                else if (rataRata >= 70) predikat = "Jayyid (Baik)";
+                else predikat = "Maqbul (Cukup)";
+            }
+            document.getElementById('predikatAkhir').innerText = predikat;
+        }
+
+        function resetSimulasi() {
+            if(confirm("Mulai uji coba untuk peserta baru?")) {
+                document.getElementById('panelRingkasan').style.display = 'none';
+                document.getElementById('layarAwal').classList.remove('d-none');
+                document.getElementById('layarPenilaian').classList.add('d-none');
+            }
+        }
+
+        function tampilkanNotif(pesan) {
+            const notif = document.getElementById('notif');
+            notif.innerText = pesan;
+            notif.classList.add('show');
+            setTimeout(() => {
+                notif.classList.remove('show');
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
